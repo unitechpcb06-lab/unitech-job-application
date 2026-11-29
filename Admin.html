@@ -75,7 +75,7 @@
 
 <script>
 const EXEC_URL="https://script.google.com/macros/s/AKfycbzC3q5F6quCt_MUcBiiiyXLAgRc2GFg6FL1PYj-xAKxa35P3LSM4l0N6Ng5Cld2NmJX/exec";
-let PIN="", ROWS=[], F="all";
+let PIN="Unitech2026", ROWS=[], F="all";   // เข้าได้ทันทีโดยไม่ต้องใส่รหัส
 async function api(body){
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),25000);
   try{
@@ -86,7 +86,6 @@ async function api(body){
 }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-try{PIN=sessionStorage.getItem("jobsPin")||"";}catch(e){}
 
 function login(p){
   if(!p){$("err").textContent="กรุณาใส่รหัส";return;}
@@ -99,7 +98,8 @@ function login(p){
 }
 $("go").onclick=()=>login($("pin").value.trim());
 $("pin").onkeydown=e=>{if(e.key==="Enter")login($("pin").value.trim());};
-if(PIN) login(PIN);
+$("login").querySelector("p").textContent="กำลังโหลด..."; $("pin").style.display="none"; $("go").style.display="none";
+login(PIN);
 
 function render(){
   const q=$("q").value.trim().toLowerCase();
