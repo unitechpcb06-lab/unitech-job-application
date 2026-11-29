@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>หลังบ้าน - ตำแหน่งงานที่เปิดรับ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--blue:#0b4ea2;--line:#e1e6ee;--muted:#5d6779;--green:#1a8f4c;--bg:#f3f6fb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:#1d2433}
+  header{background:var(--blue);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:18px}
+  header .s{font-size:13px;opacity:.9}
+  .wrap{max-width:760px;margin:0 auto;padding:14px}
+  .login{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;max-width:360px;margin:40px auto;text-align:center}
+  input[type=password],input[type=search]{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+  button{font:inherit;cursor:pointer}
+  .primary{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;margin-top:10px;width:100%}
+  .err{color:#c0392b;font-size:14px;min-height:20px;margin-top:8px}
+  .tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .tools input{flex:1;min-width:180px}
+  .filter{display:flex;gap:6px}
+  .filter button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+  .filter button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  h2{font-size:15px;color:var(--blue);margin:16px 0 6px}
+  .row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+  .row.on{border-left:4px solid var(--green)}
+  .t{flex:1;min-width:0}
+  .t b{display:block;font-size:14px;font-weight:600}
+  .t small{color:var(--muted);font-size:12px}
+  .sw{position:relative;width:50px;height:28px;flex:none}
+  .sw input{opacity:0;width:0;height:0}
+  .sl{position:absolute;inset:0;background:#c5cbd5;border-radius:999px;transition:.2s;cursor:pointer}
+  .sl:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .sw input:checked+.sl{background:var(--green)}
+  .sw input:checked+.sl:before{transform:translateX(22px)}
+  .num{display:flex;align-items:center;flex:none}
+  .num button{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:16px}
+  .num input{width:46px;text-align:center;font:inherit;border:1px solid var(--line);border-radius:8px;height:30px;margin:0 4px}
+  .num.dis{opacity:.35;pointer-events:none}
+  .st{width:18px;font-size:13px;flex:none;text-align:center}
+  .sum{font-size:14px;color:var(--muted)}
+  .recruit{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .recruit div{flex:1}.recruit b{display:block}.recruit small{color:var(--muted);font-size:13px}
+  .recruit.closed{border-color:#e5a0a0;background:#fff5f5}
+  @media (max-width:480px){.t b{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>หลังบ้าน · ตำแหน่งงานที่เปิดรับสมัคร</h1><div class="s" id="hs">UNITECH PCB (Thailand)</div></header>
+
+<div class="wrap">
+  <div class="login" id="login">
+    <p style="margin-top:0">ใส่รหัสแอดมิน</p>
+    <input type="password" id="pin" autocomplete="current-password">
+    <button class="primary" id="go">เข้าสู่ระบบ</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tools">
+      <input type="search" id="q" placeholder="ค้นหาตำแหน่ง / รหัสแผนก / สถานี">
+      <div class="filter"><button data-f="all" class="on">ทั้งหมด</button><button data-f="on">เปิดรับอยู่</button></div>
+    </div>
+    <div class="recruit" id="recruit">
+      <div><b>สถานะรับสมัคร (ใบสมัคร)</b><small id="recTxt"></small></div>
+      <label class="sw"><input type="checkbox" id="recSw"><span class="sl"></span></label>
+    </div>
+    <div class="sum" id="sum"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+const EXEC_URL="https://script.google.com/macros/s/AKfycbzC3q5F6quCt_MUcBiiiyXLAgRc2GFg6FL1PYj-xAKxa35P3LSM4l0N6Ng5Cld2NmJX/exec";
+let PIN="", ROWS=[], F="all";
+async function api(body){
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const r=await fetch(EXEC_URL,{method:"POST",body:JSON.stringify(body),signal:ctl.signal});
+    const d=await r.json(); if(d.error) throw new Error(d.error); return d;
+  }catch(e){ throw new Error(e.name==="AbortError"?"เชื่อมต่อนานเกินไป ลองใหม่อีกครั้ง":e.message); }
+  finally{ clearTimeout(tm); }
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+try{PIN=sessionStorage.getItem("jobsPin")||"";}catch(e){}
+
+function login(p){
+  if(!p){$("err").textContent="กรุณาใส่รหัส";return;}
+  $("err").textContent="กำลังตรวจสอบ...";
+  api({action:"load",pin:p}).then(d=>{
+    PIN=p; try{sessionStorage.setItem("jobsPin",p)}catch(e){}
+    ROWS=d.rows; showRecruit(d.recruitOpen!==false); $("hs").textContent="อัปเดตล่าสุด: "+(d.updated||"-");
+    $("login").style.display="none"; $("app").style.display="block"; render();
+  }).catch(e=>{$("err").textContent=e.message;try{sessionStorage.removeItem("jobsPin")}catch(x){}});
+}
+$("go").onclick=()=>login($("pin").value.trim());
+$("pin").onkeydown=e=>{if(e.key==="Enter")login($("pin").value.trim());};
+if(PIN) login(PIN);
+
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=ROWS.filter(r=>(F==="all"||r.open)&&(!q||(r.title+" "+r.id+" "+r.group).toLowerCase().includes(q)));
+  const on=ROWS.filter(r=>r.open);
+  $("sum").textContent=`เปิดรับ ${on.length} ตำแหน่ง · รวม ${on.reduce((a,r)=>a+(r.slots||0),0)} อัตรา`;
+  let html="", g="";
+  list.forEach(r=>{
+    if(r.group!==g){g=r.group;html+=`<h2>${esc(g)}</h2>`;}
+    html+=`<div class="row ${r.open?"on":""}" data-id="${esc(r.id)}">
+      <div class="t"><b>${esc(r.title)}</b><small>${esc(r.id)}</small></div>
+      <div class="num ${r.open?"":"dis"}"><button data-a="-">−</button><input type="number" min="0" value="${r.slots}"><button data-a="+">+</button></div>
+      <label class="sw"><input type="checkbox" ${r.open?"checked":""}><span class="sl"></span></label>
+      <span class="st"></span></div>`;
+  });
+  $("list").innerHTML=html||'<p class="sum">ไม่พบตำแหน่ง</p>';
+}
+
+const timers={};
+function save(id){
+  const r=ROWS.find(x=>x.id===id), el=document.querySelector(`.row[data-id="${CSS.escape(id)}"] .st`);
+  if(el){el.textContent="⏳";}
+  api({action:"save",pin:PIN,id,open:r.open,slots:r.slots}).then(d=>{
+    if(el) el.textContent="✓"; $("hs").textContent="อัปเดตล่าสุด: "+d.updated;
+    setTimeout(()=>{if(el&&el.textContent==="✓")el.textContent=""},1500);
+  }).catch(e=>{if(el)el.textContent="⚠️";alert("บันทึกไม่สำเร็จ: "+e.message);});
+}
+function saveLater(id){clearTimeout(timers[id]);timers[id]=setTimeout(()=>save(id),600);}
+
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]"); if(!b) return;
+  const row=b.closest(".row"), r=ROWS.find(x=>x.id===row.dataset.id), inp=row.querySelector("input[type=number]");
+  r.slots=Math.max(0,(parseInt(inp.value,10)||0)+(b.dataset.a==="+"?1:-1)); inp.value=r.slots;
+  updateSum(); saveLater(r.id);
+});
+$("list").addEventListener("input",e=>{
+  if(e.target.type!=="number") return;
+  const row=e.target.closest(".row"), r=ROWS.find(x=>x.id===row.dataset.id);
+  r.slots=Math.max(0,parseInt(e.target.value,10)||0); updateSum(); saveLater(r.id);
+});
+$("list").addEventListener("change",e=>{
+  if(e.target.type!=="checkbox") return;
+  const row=e.target.closest(".row"), r=ROWS.find(x=>x.id===row.dataset.id);
+  r.open=e.target.checked; row.classList.toggle("on",r.open);
+  row.querySelector(".num").classList.toggle("dis",!r.open);
+  updateSum(); save(r.id);
+});
+function showRecruit(open){
+  $("recSw").checked=open; $("recruit").classList.toggle("closed",!open);
+  $("recTxt").textContent=open?"🟢 เปิดรับ — ผู้สมัครที่สอบผ่านจะเข้าสู่การพิจารณา"
+    :"🔴 ปิดรับ (อัตราเต็ม) — ผู้สมัครใหม่จะได้รับเมลแจ้งให้รอประกาศรอบใหม่";
+}
+$("recSw").addEventListener("change",e=>{
+  const open=e.target.checked;
+  if(!open&&!confirm("ยืนยันปิดรับสมัคร?\nผู้ที่สมัครหลังจากนี้จะได้รับเมลแจ้งว่าอัตราเต็มโครงสร้าง")){e.target.checked=true;return;}
+  api({action:"setRecruit",pin:PIN,open}).then(()=>showRecruit(open)).catch(err=>{e.target.checked=!open;alert("บันทึกไม่สำเร็จ: "+err.message);});
+});
+function updateSum(){const on=ROWS.filter(r=>r.open);$("sum").textContent=`เปิดรับ ${on.length} ตำแหน่ง · รวม ${on.reduce((a,r)=>a+(r.slots||0),0)} อัตรา`;}
+$("q").oninput=render;
+document.querySelector(".filter").onclick=e=>{const b=e.target.closest("button");if(!b)return;F=b.dataset.f;
+  document.querySelectorAll(".filter button").forEach(x=>x.classList.toggle("on",x===b));render();};
+</script>
+</body>
+</html>
